@@ -1,0 +1,24 @@
+# Môi trường & bí mật
+.env
+.env.*
+!.env.example
+
+# Trọng số model & dữ liệu huấn luyện
+*.safetensors
+*.bin
+*.pt
+*.pth
+*.gguf
+*.tar.gz
+*.jsonl
+*.parquet
+models/
+checkpoints/
+datasets/
+
+# File tạm Python & hệ thống
+__pycache__/
+*.pyc
+.venv/
+venv/
+.DS_Store
