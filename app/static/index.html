@@ -1,0 +1,326 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Upbase Đăng Bài — Quản lý & Lên lịch Fanpage</title>
+  <style>
+    :root {
+      --bg: #f6f7fb;
+      --card: #ffffff;
+      --text: #1c2434;
+      --muted: #64748b;
+      --border: #e2e8f0;
+      --primary: #2563eb;
+      --primary-hover: #1d4ed8;
+      --ok-bg: #dcfce7; --ok-fg: #166534;
+      --warn-bg: #fef3c7; --warn-fg: #92400e;
+      --err-bg: #fee2e2; --err-fg: #991b1b;
+      --draft-bg: #e2e8f0; --draft-fg: #334155;
+      --blue-bg: #dbeafe; --blue-fg: #1e40af;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+    }
+    .wrap { max-width: 1080px; margin: 0 auto; padding: 20px 16px 48px; }
+    header {
+      display: flex; flex-wrap: wrap; gap: 12px;
+      align-items: center; justify-content: space-between;
+      margin-bottom: 18px;
+    }
+    h1 { font-size: 22px; margin: 0; }
+    .sub { font-size: 13px; color: var(--muted); margin-top: 2px; }
+    .banner {
+      padding: 10px 14px; border-radius: 10px; font-size: 14px; font-weight: 600;
+      margin-bottom: 18px; display: flex; flex-wrap: wrap; align-items: center;
+      justify-content: space-between; gap: 10px;
+    }
+    .banner.dry { background: var(--warn-bg); color: var(--warn-fg); border: 1px solid #fcd34d; }
+    .banner.live { background: var(--err-bg); color: var(--err-fg); border: 1px solid #fca5a5; }
+    .card {
+      background: var(--card); border: 1px solid var(--border);
+      border-radius: 12px; padding: 18px; margin-bottom: 18px;
+      box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+    }
+    .card h2 { font-size: 16px; margin: 0 0 12px; }
+    .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+    @media (max-width: 700px) { .grid { grid-template-columns: 1fr; } }
+    label { display: block; font-size: 13px; font-weight: 600; margin-bottom: 4px; }
+    input[type="text"], input[type="datetime-local"], input[type="file"], select, textarea {
+      width: 100%; padding: 9px 10px; border: 1px solid var(--border);
+      border-radius: 8px; font: inherit; font-size: 14px; background: #fff;
+    }
+    textarea { min-height: 92px; resize: vertical; }
+    .full { grid-column: 1 / -1; }
+    .actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+    button, .btn-link {
+      border: 0; border-radius: 8px; padding: 9px 14px; font: inherit; font-size: 13px;
+      font-weight: 600; cursor: pointer; text-decoration: none; display: inline-flex; align-items: center; gap: 6px;
+    }
+    .btn-primary { background: var(--primary); color: #fff; }
+    .btn-primary:hover { background: var(--primary-hover); }
+    .btn-secondary { background: #e2e8f0; color: var(--text); }
+    .btn-secondary:hover { background: #cbd5e1; }
+    .btn-ok { background: #16a34a; color: #fff; }
+    .btn-danger { background: #ef4444; color: #fff; }
+    .btn-sm { padding: 5px 9px; font-size: 12px; border-radius: 6px; }
+    .tabs { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 12px; }
+    .tab { background: #eef2f7; color: var(--text); }
+    .tab.active { background: var(--text); color: #fff; }
+    table { width: 100%; border-collapse: collapse; font-size: 13.5px; }
+    th, td { padding: 10px 8px; border-bottom: 1px solid var(--border); text-align: left; vertical-align: top; }
+    th { font-size: 12px; text-transform: uppercase; color: var(--muted); letter-spacing: 0.03em; }
+    .pill {
+      display: inline-block; padding: 3px 9px; border-radius: 999px;
+      font-size: 12px; font-weight: 600; white-space: nowrap;
+    }
+    .s-Nháp { background: var(--draft-bg); color: var(--draft-fg); }
+    .s-Đã\ duyệt { background: var(--blue-bg); color: var(--blue-fg); }
+    .s-Đã\ đăng { background: var(--ok-bg); color: var(--ok-fg); }
+    .s-Lỗi { background: var(--err-bg); color: var(--err-fg); }
+    .thumb { width: 58px; height: 58px; object-fit: cover; border-radius: 6px; border: 1px solid var(--border); }
+    .note { font-size: 12px; color: var(--muted); margin-top: 4px; }
+    .err-text { font-size: 12px; color: var(--err-fg); margin-top: 4px; }
+    .toast {
+      position: fixed; right: 16px; bottom: 16px; background: #0f172a; color: #fff;
+      padding: 10px 14px; border-radius: 10px; font-size: 13px; display: none;
+      max-width: 380px; box-shadow: 0 8px 24px rgba(0,0,0,0.2);
+    }
+    .table-wrap { overflow-x: auto; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <div>
+        <h1>Upbase Đăng Bài (Nhóm 4)</h1>
+        <div class="sub">Chỉ tự đăng bài có trạng thái <b>Đã duyệt</b>, <b>đến giờ</b> và <b>chưa có link bài</b>.</div>
+      </div>
+      <div class="actions">
+        <button class="btn-primary" id="btnRunDue">Quét &amp; Đăng bài đến giờ</button>
+        <a class="btn-link btn-secondary" href="/api/export.csv">Xuất file CSV</a>
+      </div>
+    </header>
+
+    <div id="modeBanner" class="banner dry">Đang kiểm tra chế độ chạy...</div>
+
+    <section class="card">
+      <h2>Thêm bài mới</h2>
+      <form id="postForm">
+        <div class="grid">
+          <div class="full">
+            <label for="content">Nội dung bài đăng (Caption)</label>
+            <textarea id="content" name="content" placeholder="Nhập nội dung bài viết cho Fanpage..." required></textarea>
+          </div>
+          <div>
+            <label for="imageFile">Chọn ảnh từ máy (tùy chọn)</label>
+            <input type="file" id="imageFile" name="image_file" accept="image/*" />
+          </div>
+          <div>
+            <label for="imageRef">Hoặc dán link ảnh (tùy chọn)</label>
+            <input type="text" id="imageRef" name="image_ref" placeholder="https://..." />
+          </div>
+          <div>
+            <label for="scheduledAt">Ngày giờ đăng</label>
+            <input type="datetime-local" id="scheduledAt" name="scheduled_at" required />
+          </div>
+          <div>
+            <label for="status">Trạng thái ban đầu</label>
+            <select id="status" name="status">
+              <option value="Nháp" selected>Nháp (chờ duyệt)</option>
+              <option value="Đã duyệt">Đã duyệt (sẵn sàng đăng khi đến giờ)</option>
+            </select>
+          </div>
+        </div>
+        <div class="actions" style="margin-top: 12px;">
+          <button type="submit" class="btn-primary">Lưu bài vào danh sách</button>
+        </div>
+      </form>
+    </section>
+
+    <section class="card">
+      <h2>Danh sách bài đăng</h2>
+      <div class="tabs" id="filterTabs">
+        <button class="tab active" data-filter="ALL">Tất cả</button>
+        <button class="tab" data-filter="Nháp">Nháp</button>
+        <button class="tab" data-filter="Đã duyệt">Đã duyệt</button>
+        <button class="tab" data-filter="Đã đăng">Đã đăng</button>
+        <button class="tab" data-filter="Lỗi">Lỗi</button>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>ID</th>
+              <th>Giờ đăng</th>
+              <th>Nội dung</th>
+              <th>Ảnh</th>
+              <th>Trạng thái</th>
+              <th>Link bài / Ghi chú</th>
+              <th>Thao tác</th>
+            </tr>
+          </thead>
+          <tbody id="postsBody">
+            <tr><td colspan="7">Đang tải dữ liệu...</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+  <script>
+    let allPosts = [];
+    let currentFilter = "ALL";
+
+    function showToast(msg) {
+      const el = document.getElementById("toast");
+      el.textContent = msg;
+      el.style.display = "block";
+      clearTimeout(el._t);
+      el._t = setTimeout(() => { el.style.display = "none"; }, 3600);
+    }
+
+    function setDefaultDateTime() {
+      const now = new Date();
+      now.setMinutes(now.getMinutes() - now.getTimezoneOffset());
+      document.getElementById("scheduledAt").value = now.toISOString().slice(0, 16);
+    }
+
+    function escapeHtml(text) {
+      return String(text || "")
+        .replace(/&/g, "&amp;").replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+    }
+
+    async function loadConfig() {
+      const res = await fetch("/api/config");
+      const cfg = await res.json();
+      const banner = document.getElementById("modeBanner");
+      if (cfg.dry_run) {
+        banner.className = "banner dry";
+        banner.innerHTML = "<span>CHẾ ĐỘ CHẠY THỬ (DRY RUN) — Không đăng thật lên Facebook. Tự quét mỗi " + cfg.auto_scan_seconds + " giây.</span>";
+      } else {
+        banner.className = "banner live";
+        banner.innerHTML = "<span>CHẾ ĐỘ ĐĂNG THẬT (Meta Graph API " + escapeHtml(cfg.graph_version) + ") — Bài Đã duyệt &amp; đến giờ sẽ đăng lên Fanpage!</span>";
+      }
+    }
+
+    function renderImageCell(imageRef) {
+      if (!imageRef) return "<span class='note'>Không có</span>";
+      const src = /^https?:\/\//i.test(imageRef) ? imageRef : "/uploads/" + encodeURIComponent(imageRef);
+      return "<a href='" + escapeHtml(src) + "' target='_blank' rel='noreferrer'><img class='thumb' src='" + escapeHtml(src) + "' alt='ảnh' /></a>";
+    }
+
+    function renderPosts() {
+      const tbody = document.getElementById("postsBody");
+      const list = currentFilter === "ALL" ? allPosts : allPosts.filter(p => p.status === currentFilter);
+      if (!list.length) {
+        tbody.innerHTML = "<tr><td colspan='7' class='note'>Chưa có bài viết nào trong mục này.</td></tr>";
+        return;
+      }
+      tbody.innerHTML = list.map(p => {
+        const linkPart = p.post_url
+          ? "<a href='" + escapeHtml(p.post_url) + "' target='_blank' rel='noreferrer'>" + escapeHtml(p.post_url) + "</a>"
+          : "";
+        const notePart = p.error_note
+          ? "<div class='" + (p.status === "Lỗi" ? "err-text" : "note") + "'>" + escapeHtml(p.error_note) + "</div>"
+          : "";
+        const approveBtn = (p.status === "Nháp" || p.status === "Lỗi")
+          ? "<button class='btn-ok btn-sm' onclick='setStatus(" + p.id + ", \"Đã duyệt\")'>Duyệt bài</button>"
+          : (p.status === "Đã duyệt"
+            ? "<button class='btn-secondary btn-sm' onclick='setStatus(" + p.id + ", \"Nháp\")'>Về Nháp</button>"
+            : "");
+        return "<tr>"
+          + "<td>#" + p.id + "</td>"
+          + "<td style='white-space:nowrap'>" + escapeHtml(p.scheduled_at) + "</td>"
+          + "<td style='max-width:300px;white-space:pre-wrap'>" + escapeHtml(p.content) + "</td>"
+          + "<td>" + renderImageCell(p.image_ref) + "</td>"
+          + "<td><span class='pill s-" + escapeHtml(p.status) + "'>" + escapeHtml(p.status) + "</span></td>"
+          + "<td style='max-width:220px;word-break:break-word'>" + (linkPart || "<span class='note'>Chưa đăng</span>") + notePart + "</td>"
+          + "<td style='white-space:nowrap'><div class='actions'>" + approveBtn
+          + "<button class='btn-danger btn-sm' onclick='deletePost(" + p.id + ")'>Xóa</button></div></td>"
+          + "</tr>";
+      }).join("");
+    }
+
+    async function loadPosts() {
+      const res = await fetch("/api/posts");
+      const data = await res.json();
+      allPosts = data.posts || [];
+      renderPosts();
+    }
+
+    async function setStatus(id, status) {
+      const res = await fetch("/api/posts/" + id, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ status })
+      });
+      if (!res.ok) {
+        const err = await res.json();
+        showToast(err.error || "Không đổi được trạng thái.");
+        return;
+      }
+      showToast("Đã chuyển bài #" + id + " sang: " + status);
+      await loadPosts();
+    }
+
+    async function deletePost(id) {
+      if (!confirm("Xóa bài #" + id + " khỏi danh sách?")) return;
+      const res = await fetch("/api/posts/" + id, { method: "DELETE" });
+      if (res.ok) {
+        showToast("Đã xóa bài #" + id);
+        await loadPosts();
+      }
+    }
+
+    document.getElementById("postForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const form = e.target;
+      const fd = new FormData(form);
+      const res = await fetch("/api/posts", { method: "POST", body: fd });
+      const data = await res.json();
+      if (!res.ok) {
+        showToast(data.error || "Không lưu được bài.");
+        return;
+      }
+      form.reset();
+      setDefaultDateTime();
+      showToast("Đã thêm bài #" + data.post.id);
+      await loadPosts();
+    });
+
+    document.getElementById("btnRunDue").addEventListener("click", async () => {
+      const res = await fetch("/api/run-due", { method: "POST" });
+      const data = await res.json();
+      if (!data.due_count) {
+        showToast("Không có bài nào đủ 3 điều kiện (Đã duyệt + đến giờ + chưa có link).");
+      } else {
+        const okCount = data.processed.filter(x => x.ok).length;
+        showToast("Đã xử lý " + data.due_count + " bài (" + okCount + " thành công, chế độ " + (data.dry_run ? "chạy thử" : "đăng thật") + ").");
+      }
+      await loadPosts();
+    });
+
+    document.getElementById("filterTabs").addEventListener("click", (e) => {
+      const btn = e.target.closest("button[data-filter]");
+      if (!btn) return;
+      currentFilter = btn.dataset.filter;
+      document.querySelectorAll("#filterTabs .tab").forEach(b => b.classList.remove("active"));
+      btn.classList.add("active");
+      renderPosts();
+    });
+
+    setDefaultDateTime();
+    loadConfig();
+    loadPosts();
+  </script>
+</body>
+</html>

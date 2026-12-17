@@ -1,6 +1,6 @@
 # TheChaos Qwen3.5-9B v5 — Hồ Sơ Mô Hình "Khí Quyển"
 
-> **Tóm tắt:** `TheChaos-Qwen3.5-9B-v5` là **mô hình "khí quyển" (Atmosphere Model)** dạng LoRA adapter trên nền `Qwen/Qwen3.5-9B`. Mô hình đọc kịch bản hoặc phụ đề video tiếng Việt trước khi đăng để dự đoán **mức nhiệt tương tác** và **khí quyển thái độ phản ứng** của cộng đồng người xem YouTube Việt Nam, phục vụ so sánh A/B và lọc sớm nội dung dễ nguội.
+> **Tóm tắt:** `TheChaos-Qwen3.5-9B-v5` là **mô hình "khí quyển" (Atmosphere Model)** dạng LoRA adapter trên nền `Qwen/Qwen3.5-9B`. Mô hình đọc kịch bản hoặc phụ đề video tiếng Việt trước khi đăng để dự đoán **mức nhiệt tương tác** và **khí quyển thái độ phản ứng** của cộng đồng người xem YouTube Việt Nam, làm **lớp tham khảo cho model planner** khi so giữa 2 mẫu A/B. Mô hình không dùng cho việc viết, chấm hay duyệt bài.
 
 ---
 
@@ -14,13 +14,13 @@ Thay vì đóng vai chuyên gia đi kiểm chứng đúng/sai kiến thức, `Th
 ```mermaid
 flowchart LR
     A["Biến thể kịch bản A / B"] --> B["TheChaos Qwen3.5-9B v5"]
-    B --> C["Chế độ 1: Log-prob\n(p_heat 4 mức nhiệt + entropy)"]
-    B --> D["Chế độ 2: Rollout K = 10..20\n(Tỷ lệ im lặng, chuỗi đáp lời, phổ thái độ)"]
-    C --> G["Điểm so sánh A/B\n& lọc nguy cơ bài nguội"]
+    B --> C["Chế độ 1: Log-prob<br/>(p_heat 4 mức nhiệt + entropy)"]
+    B --> D["Chế độ 2: Rollout K = 10..20<br/>(Tỷ lệ im lặng, chuỗi đáp lời, phổ thái độ)"]
+    C --> G["Dự đoán giữa A và B<br/>để planner tham khảo"]
     D --> G
 ```
 
-- **Phần đáng tin để ra quyết định:** Vector xác suất `p_heat`, độ phân vân (`heat_entropy_bits`), tỷ lệ `[KHONG_PHAN_HOI]`, tỷ lệ tạo chuỗi đáp lời (`↳`) và phân bố thái độ qua `K` lượt sinh.
+- **Phần đáng tham khảo:** Vector xác suất `p_heat`, độ phân vân (`heat_entropy_bits`), tỷ lệ `[KHONG_PHAN_HOI]`, tỷ lệ tạo chuỗi đáp lời (`↳`) và phân bố thái độ qua `K` lượt sinh.
 - **Phần nên xem là nhiễu bề mặt:** Danh từ riêng hoặc chi tiết kiến thức nền mà mô hình tự điền thêm vào bình luận khi kịch bản không cung cấp đủ bối cảnh.
 
 ---
@@ -93,7 +93,7 @@ Mỗi lượt sinh hợp lệ luôn mở đầu bằng dòng nhãn nhiệt, theo
 ## 5. Cách dùng (Python)
 
 ### 5.1. Hai chế độ suy luận
-1. **Chế độ 1 — Đọc xác suất nhiệt (`log-prob`, nhanh và xác định):** Tính trực tiếp phân phối xác suất trên 4 nhãn `[MUC_NHIET: nguoi | thuong | tranh_cai | viral]` ở đầu câu trả lời. Phù hợp để chấm điểm liên tục và so sánh A/B.
+1. **Chế độ 1 — Đọc xác suất nhiệt (`log-prob`, nhanh và xác định):** Tính trực tiếp phân phối xác suất trên 4 nhãn `[MUC_NHIET: nguoi | thuong | tranh_cai | viral]` ở đầu câu trả lời. Phù hợp để so nhanh mẫu A với mẫu B.
 2. **Chế độ 2 — Sinh phổ thái độ (`K = 10..20` lượt):** Tham số khuyến nghị:
    - `do_sample=True`, `temperature=0.85`, `top_p=0.92`, `repetition_penalty=1.08`, `max_new_tokens=80`
    - `batch_size=4` (tự hạ xuống `2` hoặc `1` nếu kịch bản dài hơn `1.500` token).
@@ -259,8 +259,14 @@ Toàn bộ chỉ số dưới đây được đo trực tiếp trên **RTX 4060 
 | **Phát hiện video nguội (`cold_auroc`)** | **78,82%** | 50,00% | 50,00% | Khả năng tách video dễ flop |
 | **Tự tin sai (`false_conf`)** | **0,93%** | 0,00% | 0,00% | Gần như không báo ảo mức tin cậy cao |
 | **Đối chứng kịch bản (`Vault C`, 24 cặp)** | **100,0% (24/24)** | 0,00% | 0,00% | `mean_debate_delta = +0,377`, `mean_cold_delta = +0,519` |
-| **Tương đồng thái độ (`stance_sim_rich`)** | **78,65%** | 56,20% | 80,46% | Sát phân phối thái độ thực tế |
+| **Tương đồng thái độ (`stance_sim_rich`)** | **78,65%** | 56,20% | 80,46% | Hơn đoán đều, nhưng **còn thấp hơn** đoán theo tỷ lệ nền |
 | **Đúng định dạng / Lặp vòng (`slop/loop`)** | **100% / 0,0%** | — | — | Độ đa dạng câu chữ đạt `96,51%` |
+
+**Cách đọc bảng cho đúng:**
+
+- Tập `108` video gồm `43` thường, `36` nguội, `16` viral, `13` tranh cãi. Cách đoán "luôn là `thuong`" đã đạt `heat_exact` khoảng `39,8%` và `heat_within1` khoảng `85,2%`. Vì vậy `within1 = 87,04%` chỉ nhỉnh hơn chút; lợi thế rõ hơn nằm ở `heat_exact`, `cold_auroc` và Brier Skill.
+- Cột "Đoán đều" đạt `33,33%` (không phải `25%`) vì khi bốn xác suất bằng nhau, phép đo chọn nhãn đứng đầu (`nguoi`, chiếm `36/108`).
+- `24/24` ở Vault C là trên các cặp kịch bản đối chứng soạn sẵn, không phải bài đăng thật.
 
 ### 6.2. Tổng quát hóa sang kênh hoàn toàn mới (`Vault B`, `49` video)
 
@@ -281,6 +287,7 @@ Toàn bộ chỉ số dưới đây được đo trực tiếp trên **RTX 4060 
 
 ## 7. Giới hạn cần lưu ý khi vận hành
 
-1. **Dè dặt với nhãn `tranh_cai`:** Trên tập đánh giá, mô hình dự đoán tỷ lệ `thuong` cao hơn thực tế (`62,0%` so với `39,8%`) và thận trọng khi gắn nhãn `tranh_cai` (`4,6%` so với `12,0%`). Khi tích hợp vào tầng ra quyết định, nên dùng **cả 4 giá trị xác suất liên tục `p_heat`** thay vì chỉ lấy nhãn cao nhất (`argmax`).
+1. **Dè dặt với nhãn `tranh_cai`:** Trên tập đánh giá, mô hình dự đoán tỷ lệ `thuong` cao hơn thực tế (`62,0%` so với `39,8%`) và thận trọng khi gắn nhãn `tranh_cai` (`4,6%` so với `12,0%`). Khi đưa cho planner tham khảo, nên dùng **cả 4 giá trị xác suất liên tục `p_heat`** thay vì chỉ lấy nhãn cao nhất (`argmax`).
 2. **Không dùng để kiểm chứng sự thật:** Mô hình chỉ phản ánh sức kích thích và khí quyển phản ứng từ văn bản; các tên riêng hoặc thông tin thực tế nó tự sinh ra trong phần bình luận mẫu không có giá trị kiến thức.
-3. **Phạm vi đầu vào:** Chỉ đọc văn bản kịch bản/phụ đề tiếng Việt theo phong cách YouTube; chưa xử lý hình ảnh (thumbnail, khung hình video) và không phản ánh biến động thuật toán phân phối của nền tảng theo thời điểm đăng.
+3. **Chưa kiểm định cho Facebook Fanpage:** Dữ liệu huấn luyện và Eval v2 đều từ YouTube. Dùng cho bài Fanpage càng chỉ nên coi là gợi ý, cần đối chiếu với số liệu thật của page.
+4. **Phạm vi đầu vào:** Chỉ đọc văn bản kịch bản/phụ đề tiếng Việt theo phong cách YouTube; chưa xử lý hình ảnh (thumbnail, khung hình video) và không phản ánh biến động thuật toán phân phối của nền tảng theo thời điểm đăng.
